@@ -18,6 +18,7 @@ export interface IStorage {
   getAllProducts(): Promise<Product[]>;
   getProduct(id: string): Promise<Product | undefined>;
   getProductsByCategory(categoryId: string): Promise<Product[]>;
+  getProductsByBanner(bannerId: string): Promise<Product[]>;
   createProduct(product: InsertProduct): Promise<Product>;
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product | undefined>;
   deleteProduct(id: string): Promise<boolean>;
@@ -129,6 +130,12 @@ export class MemStorage implements IStorage {
   async getProductsByCategory(categoryId: string): Promise<Product[]> {
     return Array.from(this.products.values())
       .filter(p => p.categoryId === categoryId);
+  }
+
+  async getProductsByBanner(bannerId: string): Promise<Product[]> {
+    const productIds = await this.getBannerProducts(bannerId);
+    return Array.from(this.products.values())
+      .filter(p => productIds.includes(p.id) && p.isActive);
   }
 
   async createProduct(insertProduct: InsertProduct): Promise<Product> {

@@ -346,6 +346,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get products by banner
+  app.get("/api/banners/:id/products", async (req, res) => {
+    try {
+      const products = await storage.getProductsByBanner(req.params.id);
+      res.json(products);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Create banner (requires auth)
   app.post("/api/banners", requireAuth, async (req, res) => {
     try {
