@@ -195,7 +195,7 @@ export default function PromotionPage({ bannerId, onBack, onAdminClick }: Promot
           </div>
         </section>
 
-        <Footer onWhatsApp={handleWhatsApp} />
+        <Footer onWhatsApp={handleWhatsApp} onAdminClick={onAdminClick} />
       </main>
 
       <ShoppingCart
