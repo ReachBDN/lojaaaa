@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/Header";
 import HeroSection from "@/components/HeroSection";
 import CategoryCard from "@/components/CategoryCard";
@@ -6,45 +7,88 @@ import ProductCard from "@/components/ProductCard";
 import Footer from "@/components/Footer";
 import ShoppingCart from "@/components/ShoppingCart";
 import heroImage from '@assets/generated_images/Hero_section_children_lifestyle_38973019.png';
-import product1 from '@assets/generated_images/Pink_girl_dress_product_e4317f2c.png';
-import product2 from '@assets/generated_images/Yellow_baby_romper_product_03750ccf.png';
-import product3 from '@assets/generated_images/Blue_boy_shirt_product_67220072.png';
-import product4 from '@assets/generated_images/Mint_green_dress_product_6d8aabd3.png';
-import product5 from '@assets/generated_images/Peach_shorts_product_68a2e95f.png';
-import product6 from '@assets/generated_images/Pink_bow_accessory_product_5b6d32a3.png';
 
 interface StorePageProps {
   onAdminClick: () => void;
 }
 
-// TODO: remove mock functionality - replace with real data from backend
-const mockProducts = [
-  { id: 1, name: 'Vestido Rosa com Babados', price: 89.90, image: product1, category: 'meninas' },
-  { id: 2, name: 'Macacão Amarelo Bebê', price: 65.00, image: product2, category: 'bebes' },
-  { id: 3, name: 'Camiseta Azul Menino', price: 45.90, image: product3, category: 'meninos' },
-  { id: 4, name: 'Vestido Verde Menta', price: 95.00, image: product4, category: 'meninas' },
-  { id: 5, name: 'Shorts Pêssego', price: 55.00, image: product5, category: 'meninos' },
-  { id: 6, name: 'Laço Rosa Bebê', price: 25.00, image: product6, category: 'acessorios' },
-];
+interface Product {
+  id: string;
+  name: string;
+  price: string;
+  imageUrl?: string;
+  categoryId?: string;
+  isActive: boolean;
+}
+
+interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  emoji?: string;
+  color?: string;
+  displayOrder: number;
+}
+
+interface SiteSettings {
+  storeName: string;
+  logoUrl?: string;
+  whatsappNumber?: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroDescription: string;
+}
+
+interface Banner {
+  id: string;
+  title: string;
+  imageUrl: string;
+  linkUrl?: string;
+  isActive: boolean;
+  displayOrder: number;
+}
+
+interface CartItem {
+  id: string;
+  name: string;
+  price: number;
+  quantity: number;
+  image: string;
+}
 
 export default function StorePage({ onAdminClick }: StorePageProps) {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  // TODO: remove mock functionality - replace with real cart state management
-  const [cartItems, setCartItems] = useState<Array<{
-    id: number;
-    name: string;
-    price: number;
-    quantity: number;
-    image: string;
-  }>>([]);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
+  const { data: products } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+  });
+
+  const { data: categories } = useQuery<Category[]>({
+    queryKey: ["/api/categories"],
+  });
+
+  const { data: settings } = useQuery<SiteSettings>({
+    queryKey: ["/api/settings"],
+  });
+
+  const { data: banners } = useQuery<Banner[]>({
+    queryKey: ["/api/banners"],
+    queryFn: async () => {
+      const res = await fetch('/api/banners?active=true');
+      if (!res.ok) throw new Error('Failed to fetch banners');
+      return res.json();
+    },
+  });
+
+  const activeProducts = products?.filter(p => p.isActive) || [];
   const filteredProducts = selectedCategory
-    ? mockProducts.filter(p => p.category === selectedCategory)
-    : mockProducts;
+    ? activeProducts.filter(p => p.categoryId === selectedCategory)
+    : activeProducts;
 
-  const handleAddToCart = (productId: number) => {
-    const product = mockProducts.find(p => p.id === productId);
+  const handleAddToCart = (productId: string) => {
+    const product = products?.find(p => p.id === productId);
     if (!product) return;
 
     const existingItem = cartItems.find(item => item.id === productId);
@@ -58,40 +102,42 @@ export default function StorePage({ onAdminClick }: StorePageProps) {
       setCartItems([...cartItems, {
         id: product.id,
         name: product.name,
-        price: product.price,
+        price: parseFloat(product.price),
         quantity: 1,
-        image: product.image,
+        image: product.imageUrl || '',
       }]);
     }
   };
 
-  const handleUpdateQuantity = (id: number, quantity: number) => {
+  const handleUpdateQuantity = (id: string, quantity: number) => {
     setCartItems(cartItems.map(item =>
       item.id === id ? { ...item, quantity } : item
     ));
   };
 
-  const handleRemoveItem = (id: number) => {
+  const handleRemoveItem = (id: string) => {
     setCartItems(cartItems.filter(item => item.id !== id));
   };
 
   const handleCheckout = () => {
-    // TODO: remove mock functionality - implement real WhatsApp integration
+    const whatsappNumber = settings?.whatsappNumber || '5511999999999';
     const items = cartItems.map(item =>
       `${item.quantity}x ${item.name} - R$ ${(item.price * item.quantity).toFixed(2)}`
     ).join('\n');
     const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
     
-    const message = `🛍️ *Novo Pedido - Empório Baby Kids*\n\n${items}\n\n💰 *Total: R$ ${total.toFixed(2)}*\n\n📦 Por favor, informe:\n- Endereço de entrega\n- Forma de pagamento`;
+    const message = `🛍️ *Novo Pedido - ${settings?.storeName || 'Empório Baby Kids'}*\n\n${items}\n\n💰 *Total: R$ ${total.toFixed(2)}*\n\n📦 Por favor, informe:\n- Endereço de entrega\n- Forma de pagamento`;
     
-    const whatsappUrl = `https://wa.me/5511999999999?text=${encodeURIComponent(message)}`;
+    const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
   };
 
   const handleWhatsApp = () => {
-    // TODO: remove mock functionality - update with real WhatsApp number
-    window.open('https://wa.me/5511999999999?text=Olá! Gostaria de saber mais sobre os produtos.', '_blank');
+    const whatsappNumber = settings?.whatsappNumber || '5511999999999';
+    window.open(`https://wa.me/${whatsappNumber}?text=Olá! Gostaria de saber mais sobre os produtos.`, '_blank');
   };
+
+  const sortedCategories = [...(categories || [])].sort((a, b) => a.displayOrder - b.displayOrder);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -100,15 +146,21 @@ export default function StorePage({ onAdminClick }: StorePageProps) {
         onCartClick={() => setIsCartOpen(true)}
         onAdminClick={onAdminClick}
         onLogoClick={() => setSelectedCategory(null)}
-        onCategoryClick={setSelectedCategory}
+        onCategoryClick={(categorySlug) => {
+          const category = categories?.find(c => c.slug === categorySlug);
+          if (category) {
+            setSelectedCategory(category.id);
+            document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+          }
+        }}
       />
 
       <main className="flex-1">
         <HeroSection
           imageSrc={heroImage}
-          title="Empório Baby Kids: Estilo e Amor"
-          subtitle="Nova Coleção"
-          description="🎀 Referência em moda infantil de 0 a 16 anos • 💝 Vista seu filho(a) com estilo, conforto e amor"
+          title={settings?.heroTitle || "Empório Baby Kids: Estilo e Amor"}
+          subtitle={settings?.heroSubtitle || "Nova Coleção"}
+          description={settings?.heroDescription || "🎀 Referência em moda infantil de 0 a 16 anos"}
           onViewCollection={() => {
             document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
           }}
@@ -127,51 +179,60 @@ export default function StorePage({ onAdminClick }: StorePageProps) {
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              <CategoryCard
-                emoji="👧"
-                title="Meninas"
-                color="bg-pink-100"
-                onClick={() => {
-                  setSelectedCategory('meninas');
-                  document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-              />
-              <CategoryCard
-                emoji="👦"
-                title="Meninos"
-                color="bg-blue-100"
-                onClick={() => {
-                  setSelectedCategory('meninos');
-                  document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-              />
-              <CategoryCard
-                emoji="👶"
-                title="Bebês"
-                color="bg-yellow-100"
-                onClick={() => {
-                  setSelectedCategory('bebes');
-                  document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-              />
-              <CategoryCard
-                emoji="🎀"
-                title="Acessórios"
-                color="bg-purple-100"
-                onClick={() => {
-                  setSelectedCategory('acessorios');
-                  document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-              />
+              {sortedCategories.map(category => (
+                <CategoryCard
+                  key={category.id}
+                  emoji={category.emoji || "📦"}
+                  title={category.name}
+                  color={category.color || "bg-accent"}
+                  onClick={() => {
+                    setSelectedCategory(category.id);
+                    document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                />
+              ))}
             </div>
           </div>
         </section>
+
+        {banners && banners.length > 0 && (
+          <section className="py-8">
+            <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
+              <div className="grid gap-6 md:grid-cols-2">
+                {banners.slice(0, 2).map(banner => (
+                  <div
+                    key={banner.id}
+                    className="relative overflow-hidden rounded-lg cursor-pointer hover-elevate active-elevate-2"
+                    onClick={() => {
+                      if (banner.linkUrl) {
+                        window.open(banner.linkUrl, '_blank');
+                      }
+                    }}
+                  >
+                    <img
+                      src={banner.imageUrl}
+                      alt={banner.title}
+                      className="w-full h-64 object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-6">
+                      <h3 className="text-white text-2xl font-bold font-serif">
+                        {banner.title}
+                      </h3>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         <section id="products" className="py-16">
           <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
             <div className="text-center mb-12">
               <h2 className="text-3xl md:text-4xl font-bold font-serif mb-3" data-testid="text-products-section-title">
-                {selectedCategory ? `Produtos - ${selectedCategory.charAt(0).toUpperCase() + selectedCategory.slice(1)}` : 'Nossos Queridinhos'}
+                {selectedCategory 
+                  ? categories?.find(c => c.id === selectedCategory)?.name || 'Produtos'
+                  : 'Nossos Queridinhos'}
               </h2>
               <p className="text-muted-foreground" data-testid="text-products-section-description">
                 Peças especiais que fazem sucesso
@@ -187,18 +248,28 @@ export default function StorePage({ onAdminClick }: StorePageProps) {
               )}
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {filteredProducts.map(product => (
-                <ProductCard
-                  key={product.id}
-                  id={product.id}
-                  name={product.name}
-                  price={product.price}
-                  image={product.image}
-                  onAddToCart={handleAddToCart}
-                />
-              ))}
-            </div>
+            {filteredProducts.length > 0 ? (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {filteredProducts.map(product => (
+                  <ProductCard
+                    key={product.id}
+                    id={parseInt(product.id.substring(0, 8), 16)}
+                    name={product.name}
+                    price={parseFloat(product.price)}
+                    image={product.imageUrl || ''}
+                    onAddToCart={() => handleAddToCart(product.id)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">
+                  {selectedCategory 
+                    ? "Nenhum produto nesta categoria ainda."
+                    : "Nenhum produto disponível no momento."}
+                </p>
+              </div>
+            )}
           </div>
         </section>
 
@@ -208,9 +279,18 @@ export default function StorePage({ onAdminClick }: StorePageProps) {
       <ShoppingCart
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
-        items={cartItems}
-        onUpdateQuantity={handleUpdateQuantity}
-        onRemoveItem={handleRemoveItem}
+        items={cartItems.map(item => ({
+          ...item,
+          id: parseInt(item.id.substring(0, 8), 16),
+        }))}
+        onUpdateQuantity={(id, quantity) => {
+          const stringId = cartItems.find(item => parseInt(item.id.substring(0, 8), 16) === id)?.id;
+          if (stringId) handleUpdateQuantity(stringId, quantity);
+        }}
+        onRemoveItem={(id) => {
+          const stringId = cartItems.find(item => parseInt(item.id.substring(0, 8), 16) === id)?.id;
+          if (stringId) handleRemoveItem(stringId);
+        }}
         onCheckout={handleCheckout}
       />
     </div>

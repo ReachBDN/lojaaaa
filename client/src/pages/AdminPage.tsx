@@ -1,28 +1,28 @@
 import { useState } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import AdminSidebar from "@/components/AdminSidebar";
-import AdminProductsTable from "@/components/AdminProductsTable";
+import AdminProductsPage from "@/pages/AdminProductsPage";
+import CategoryManager from "@/components/CategoryManager";
+import SiteSettings from "@/components/SiteSettings";
+import BannerManager from "@/components/BannerManager";
 import { Card } from "@/components/ui/card";
 import { Package, FolderOpen, TrendingUp, DollarSign } from "lucide-react";
-import product1 from '@assets/generated_images/Pink_girl_dress_product_e4317f2c.png';
-import product2 from '@assets/generated_images/Yellow_baby_romper_product_03750ccf.png';
-import product3 from '@assets/generated_images/Blue_boy_shirt_product_67220072.png';
-import product4 from '@assets/generated_images/Mint_green_dress_product_6d8aabd3.png';
+import { useQuery } from "@tanstack/react-query";
 
 interface AdminPageProps {
   onBackToStore: () => void;
 }
 
-// TODO: remove mock functionality - replace with real data from backend
-const mockProducts = [
-  { id: 1, name: 'Vestido Rosa com Babados', category: 'Meninas', price: 89.90, image: product1 },
-  { id: 2, name: 'Macacão Amarelo Bebê', category: 'Bebês', price: 65.00, image: product2 },
-  { id: 3, name: 'Camiseta Azul Menino', category: 'Meninos', price: 45.90, image: product3 },
-  { id: 4, name: 'Vestido Verde Menta', category: 'Meninas', price: 95.00, image: product4 },
-];
-
 export default function AdminPage({ onBackToStore }: AdminPageProps) {
   const [currentPage, setCurrentPage] = useState('dashboard');
+
+  const { data: products } = useQuery<any[]>({
+    queryKey: ["/api/products"],
+  });
+
+  const { data: categories } = useQuery<any[]>({
+    queryKey: ["/api/categories"],
+  });
 
   const style = {
     "--sidebar-width": "16rem",
@@ -49,7 +49,7 @@ export default function AdminPage({ onBackToStore }: AdminPageProps) {
                   <div>
                     <p className="text-sm text-muted-foreground">Total Produtos</p>
                     <p className="text-2xl font-bold" data-testid="text-stat-products">
-                      {mockProducts.length}
+                      {products?.length || 0}
                     </p>
                   </div>
                 </div>
@@ -62,7 +62,9 @@ export default function AdminPage({ onBackToStore }: AdminPageProps) {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Categorias</p>
-                    <p className="text-2xl font-bold" data-testid="text-stat-categories">4</p>
+                    <p className="text-2xl font-bold" data-testid="text-stat-categories">
+                      {categories?.length || 0}
+                    </p>
                   </div>
                 </div>
               </Card>
@@ -73,8 +75,10 @@ export default function AdminPage({ onBackToStore }: AdminPageProps) {
                     <TrendingUp className="h-6 w-6 text-green-500" />
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Vendas (mês)</p>
-                    <p className="text-2xl font-bold" data-testid="text-stat-sales">42</p>
+                    <p className="text-sm text-muted-foreground">Produtos Ativos</p>
+                    <p className="text-2xl font-bold" data-testid="text-stat-active">
+                      {products?.filter((p: any) => p.isActive).length || 0}
+                    </p>
                   </div>
                 </div>
               </Card>
@@ -85,8 +89,10 @@ export default function AdminPage({ onBackToStore }: AdminPageProps) {
                     <DollarSign className="h-6 w-6 text-yellow-600" />
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Receita</p>
-                    <p className="text-2xl font-bold" data-testid="text-stat-revenue">R$ 3.500</p>
+                    <p className="text-sm text-muted-foreground">Valor Total</p>
+                    <p className="text-2xl font-bold" data-testid="text-stat-value">
+                      R$ {products?.reduce((sum: number, p: any) => sum + parseFloat(p.price || "0"), 0).toFixed(2) || "0.00"}
+                    </p>
                   </div>
                 </div>
               </Card>
@@ -95,52 +101,16 @@ export default function AdminPage({ onBackToStore }: AdminPageProps) {
         );
 
       case 'produtos':
-        return (
-          <AdminProductsTable
-            products={mockProducts}
-            onEdit={(id) => console.log('Edit product:', id)}
-            onDelete={(id) => console.log('Delete product:', id)}
-            onAdd={() => console.log('Add new product')}
-          />
-        );
+        return <AdminProductsPage />;
 
       case 'categorias':
-        return (
-          <div className="space-y-6">
-            <div>
-              <h1 className="text-3xl font-bold font-serif" data-testid="text-categories-admin-title">
-                Categorias
-              </h1>
-              <p className="text-muted-foreground" data-testid="text-categories-admin-description">
-                Gerencie as categorias da loja
-              </p>
-            </div>
-            <Card className="p-8 overflow-visible">
-              <p className="text-muted-foreground text-center">
-                Funcionalidade de gerenciamento de categorias será implementada aqui
-              </p>
-            </Card>
-          </div>
-        );
+        return <CategoryManager />;
+
+      case 'banners':
+        return <BannerManager />;
 
       case 'configuracoes':
-        return (
-          <div className="space-y-6">
-            <div>
-              <h1 className="text-3xl font-bold font-serif" data-testid="text-settings-title">
-                Configurações
-              </h1>
-              <p className="text-muted-foreground" data-testid="text-settings-description">
-                Configure sua loja
-              </p>
-            </div>
-            <Card className="p-8 overflow-visible">
-              <p className="text-muted-foreground text-center">
-                Configurações da loja serão implementadas aqui
-              </p>
-            </Card>
-          </div>
-        );
+        return <SiteSettings />;
 
       default:
         return null;

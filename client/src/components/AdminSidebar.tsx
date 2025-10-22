@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, FolderOpen, Settings, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, Package, FolderOpen, Settings, ArrowLeft, Image } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -20,6 +20,7 @@ const menuItems = [
   { title: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
   { title: "Produtos", icon: Package, id: "produtos" },
   { title: "Categorias", icon: FolderOpen, id: "categorias" },
+  { title: "Banners", icon: Image, id: "banners" },
   { title: "Configurações", icon: Settings, id: "configuracoes" },
 ];
 
