@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/Header";
 import HeroSection from "@/components/HeroSection";
@@ -10,6 +10,8 @@ import heroImage from '@assets/generated_images/Hero_section_children_lifestyle_
 
 interface StorePageProps {
   onAdminClick: () => void;
+  onBannerClick: (bannerId: string) => void;
+  initialCategorySlug?: string | null;
 }
 
 interface Product {
@@ -56,7 +58,7 @@ interface CartItem {
   image: string;
 }
 
-export default function StorePage({ onAdminClick }: StorePageProps) {
+export default function StorePage({ onAdminClick, onBannerClick, initialCategorySlug }: StorePageProps) {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -81,6 +83,20 @@ export default function StorePage({ onAdminClick }: StorePageProps) {
       return res.json();
     },
   });
+
+  useEffect(() => {
+    if (initialCategorySlug && categories) {
+      const category = categories.find(c => c.slug === initialCategorySlug);
+      if (category) {
+        setSelectedCategory(category.id);
+        setTimeout(() => {
+          document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
+      }
+    } else if (initialCategorySlug === null && selectedCategory) {
+      setSelectedCategory(null);
+    }
+  }, [initialCategorySlug, categories]);
 
   const activeProducts = products?.filter(p => p.isActive) || [];
   const filteredProducts = selectedCategory
@@ -203,11 +219,8 @@ export default function StorePage({ onAdminClick }: StorePageProps) {
                   <div
                     key={banner.id}
                     className="relative overflow-hidden rounded-lg cursor-pointer hover-elevate active-elevate-2"
-                    onClick={() => {
-                      if (banner.linkUrl) {
-                        window.open(banner.linkUrl, '_blank');
-                      }
-                    }}
+                    onClick={() => onBannerClick(banner.id)}
+                    data-testid={`banner-${banner.id}`}
                   >
                     <img
                       src={banner.imageUrl}

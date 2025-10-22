@@ -9,7 +9,7 @@ import { useState } from "react";
 
 interface PromotionPageProps {
   bannerId: string;
-  onBack: () => void;
+  onBack: (categorySlug?: string) => void;
   onAdminClick: () => void;
 }
 
@@ -130,8 +130,8 @@ export default function PromotionPage({ bannerId, onBack, onAdminClick }: Promot
         cartItemCount={cartItems.reduce((sum, item) => sum + item.quantity, 0)}
         onCartClick={() => setIsCartOpen(true)}
         onAdminClick={onAdminClick}
-        onLogoClick={onBack}
-        onCategoryClick={() => {}}
+        onLogoClick={() => onBack()}
+        onCategoryClick={(categorySlug) => onBack(categorySlug)}
       />
 
       <main className="flex-1">
@@ -155,7 +155,7 @@ export default function PromotionPage({ bannerId, onBack, onAdminClick }: Promot
             <div className="flex items-center justify-between mb-8">
               <Button
                 variant="ghost"
-                onClick={onBack}
+                onClick={() => onBack()}
                 data-testid="button-back-to-store"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />

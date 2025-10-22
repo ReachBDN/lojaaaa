@@ -7,9 +7,14 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import StorePage from "@/pages/StorePage";
 import AdminPage from "@/pages/AdminPage";
 import LoginPage from "@/pages/LoginPage";
+import PromotionPage from "@/pages/PromotionPage";
+
+type View = 'store' | 'admin' | 'promotion';
 
 function AppContent() {
-  const [currentView, setCurrentView] = useState<'store' | 'admin'>('store');
+  const [currentView, setCurrentView] = useState<View>('store');
+  const [selectedBannerId, setSelectedBannerId] = useState<string | null>(null);
+  const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(null);
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
@@ -25,12 +30,35 @@ function AppContent() {
     return <LoginPage onLoginSuccess={() => setCurrentView('admin')} />;
   }
 
+  const handleBannerClick = (bannerId: string) => {
+    setSelectedBannerId(bannerId);
+    setCurrentView('promotion');
+  };
+
+  const handleBackToStore = (categorySlug?: string) => {
+    setCurrentView('store');
+    setSelectedBannerId(null);
+    setSelectedCategorySlug(categorySlug || null);
+  };
+
   return (
     <>
-      {currentView === 'store' ? (
-        <StorePage onAdminClick={() => setCurrentView('admin')} />
-      ) : (
-        <AdminPage onBackToStore={() => setCurrentView('store')} />
+      {currentView === 'store' && (
+        <StorePage 
+          onAdminClick={() => setCurrentView('admin')}
+          onBannerClick={handleBannerClick}
+          initialCategorySlug={selectedCategorySlug}
+        />
+      )}
+      {currentView === 'admin' && (
+        <AdminPage onBackToStore={handleBackToStore} />
+      )}
+      {currentView === 'promotion' && selectedBannerId && (
+        <PromotionPage
+          bannerId={selectedBannerId}
+          onBack={handleBackToStore}
+          onAdminClick={() => setCurrentView('admin')}
+        />
       )}
       <Toaster />
     </>
