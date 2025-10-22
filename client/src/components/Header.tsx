@@ -62,10 +62,20 @@ export default function Header({
           
           <div className="flex items-center gap-2">
             <Button
+              variant="outline"
+              onClick={onAdminClick}
+              data-testid="button-admin"
+              className="hidden md:flex"
+            >
+              <User className="mr-2 h-4 w-4" />
+              Admin
+            </Button>
+            <Button
               variant="ghost"
               size="icon"
               onClick={onAdminClick}
-              data-testid="button-admin"
+              data-testid="button-admin-mobile"
+              className="md:hidden"
             >
               <User className="h-5 w-5" />
             </Button>
