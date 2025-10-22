@@ -129,7 +129,10 @@ export default function PromotionPage({ bannerId, onBack, onAdminClick }: Promot
       <Header
         cartItemCount={cartItems.reduce((sum, item) => sum + item.quantity, 0)}
         onCartClick={() => setIsCartOpen(true)}
-        onAdminClick={onAdminClick}
+        onAdminClick={() => {
+          onAdminClick();
+          window.history.pushState({}, '', '/admin9');
+        }}
         onLogoClick={() => onBack()}
         onCategoryClick={(categorySlug) => onBack(categorySlug)}
       />
@@ -195,7 +198,7 @@ export default function PromotionPage({ bannerId, onBack, onAdminClick }: Promot
           </div>
         </section>
 
-        <Footer onWhatsApp={handleWhatsApp} onAdminClick={onAdminClick} />
+        <Footer onWhatsApp={handleWhatsApp} />
       </main>
 
       <ShoppingCart

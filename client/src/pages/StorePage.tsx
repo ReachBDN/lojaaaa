@@ -286,7 +286,7 @@ export default function StorePage({ onAdminClick, onBannerClick, initialCategory
           </div>
         </section>
 
-        <Footer onWhatsApp={handleWhatsApp} onAdminClick={onAdminClick} />
+        <Footer onWhatsApp={handleWhatsApp} />
       </main>
 
       <ShoppingCart

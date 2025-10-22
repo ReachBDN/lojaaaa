@@ -4,10 +4,9 @@ import { Card } from "@/components/ui/card";
 
 interface FooterProps {
   onWhatsApp: () => void;
-  onAdminClick?: () => void;
 }
 
-export default function Footer({ onWhatsApp, onAdminClick }: FooterProps) {
+export default function Footer({ onWhatsApp }: FooterProps) {
   return (
     <footer className="bg-muted border-t">
       <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-12">
@@ -78,15 +77,7 @@ export default function Footer({ onWhatsApp, onAdminClick }: FooterProps) {
       <div className="border-t">
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-6">
           <p className="text-center text-sm text-muted-foreground" data-testid="text-copyright">
-            © 2025{" "}
-            <button
-              onClick={onAdminClick}
-              className="hover:text-foreground transition-colors"
-              data-testid="button-admin-footer"
-            >
-              Empório Baby Kids
-            </button>
-            . Todos os direitos reservados.
+            © 2025 Empório Baby Kids. Todos os direitos reservados.
           </p>
         </div>
       </div>
